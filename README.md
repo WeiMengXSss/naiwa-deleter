@@ -27,16 +27,19 @@
 macOS 没有注册表，对应的是 Finder 的「快速操作」。
 
 ```bash
-pip install -r requirements.txt
+python3 -m venv .venv
+source .venv/bin/activate
 bash scripts/build_macos.sh                   # 产出 dist/NaiwaDeleter.app（不显示 Dock 图标）
 bash scripts/install_macos_quick_action.sh    # 安装右键菜单，默认指向 dist/NaiwaDeleter.app
 ```
 
 装好后右键文件 → **服务 / 快速操作 → 召唤奶蛙吃掉它**。第一次点会启动常驻实例（菜单栏出现奶蛙图标），之后每次右键都交给它；奶蛙演完消失，菜单栏图标还在。退出常驻：点菜单栏奶蛙图标 → **退出奶蛙**，或运行 `NaiwaDeleter.app/Contents/MacOS/NaiwaDeleter --quit`。如果菜单里没有：系统设置 → 隐私与安全性 → 扩展 → 访达，勾上它。
 
+Mac 版使用鼠标位置确定奶蛙出现的位置；召唤时尽量让鼠标留在目标文件附近。它不需要请求控制 Finder 的自动化权限。若直接运行源码，也可在安装快速操作时用 `PYTHON=/绝对路径/.venv/bin/python` 指定已经安装依赖的解释器。
+
 卸载：`bash scripts/uninstall_macos_quick_action.sh`。
 
-> 第一次打开自己打包的 App 可能被 macOS 拦（未签名），在「系统设置 → 隐私与安全性」里点「仍要打开」。快速操作的 `.workflow` 按 Automator 标准结构生成；如果没有正确出现，可以用 Automator 手动建一个：新建 → 快速操作 → 「工作流程收到」选「文件或文件夹」、位于「访达」→ 拖入「运行 Shell 脚本」→ 「传递输入」选「作为参数」→ 脚本写 `open -n -a "/路径/NaiwaDeleter.app" --args "$1"` → 保存为「召唤奶蛙吃掉它」。
+> 打包脚本会进行本地临时签名。第一次打开自己打包的 App 仍可能被 macOS 拦（未经 Apple 公证），在「系统设置 → 隐私与安全性」里点「仍要打开」。快速操作的 `.workflow` 按 Automator 标准结构生成；如果没有正确出现，可以用 Automator 手动建一个：新建 → 快速操作 → 「工作流程收到」选「文件或文件夹」、位于「访达」→ 拖入「运行 Shell 脚本」→ 「传递输入」选「作为参数」→ 脚本写 `open -n -a "/路径/NaiwaDeleter.app" --args "$1"` → 保存为「召唤奶蛙吃掉它」。
 
 ## 从源码运行
 
@@ -79,7 +82,7 @@ naiwa-deleter/
 │   ├── clips.py               # 从 assets/naiwa/ 按需读帧、缩放、镜像、缓存
 │   ├── widgets.py             # 头顶气泡、「是 / 不是」按钮
 │   ├── audio.py               # 奶蛙笑声（素材缺失时自动静音）
-│   ├── locate.py              # Windows UIAutomation / macOS Finder 找文件图标坐标
+│   ├── locate.py              # Windows UIAutomation / macOS 鼠标位置
 │   ├── platform_menu.py       # Windows 注册表 / macOS 快速操作
 │   ├── resources.py           # 资源路径（兼容 PyInstaller 的 _MEIPASS）、安全日志
 │   └── resident.py            # 常驻托盘：单实例、接收路径、排队表演

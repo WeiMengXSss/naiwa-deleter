@@ -1,13 +1,12 @@
 """找到被右键的文件图标在屏幕上的位置。
 
 Windows：用 UI 自动化在资源管理器 / 桌面窗口里按文件名找图标，拿它的矩形中心。
-macOS ：用 Finder 脚本拿选中项的位置。
+macOS ：用调用时的鼠标位置；Finder 的 position 是窗口内部坐标，不能当作屏幕坐标。
 找不到：退回到鼠标当前位置（刚点完菜单，鼠标就在文件旁边），再不行就屏幕中央。
 
 所有函数都返回 Qt 的逻辑像素坐标（QPoint），和 Qt 的全局坐标一致。
 """
 import os
-import subprocess
 import sys
 import time
 
@@ -25,10 +24,7 @@ def locate(path):
         pt = _locate_windows(path)
         if pt is not None:
             return pt, "uia"
-    elif sys.platform == "darwin":
-        pt = _locate_macos(path)
-        if pt is not None:
-            return pt, "finder"
+    # macOS 直接使用 Qt 的全局鼠标坐标，也不需要请求控制 Finder 的权限。
     return QCursor.pos(), "cursor"
 
 
@@ -115,40 +111,3 @@ def _locate_windows(path):
     except Exception as e:
         log(f"[locate] failed: {e}")
     return None
-
-
-# ---------- macOS ----------
-
-_FINDER_SCRIPT = '''
-on run argv
-    set targetPath to item 1 of argv
-    tell application "Finder"
-        set sel to selection
-        if (count of sel) is 0 then return ""
-        set theItem to item 1 of sel
-        try
-            if (POSIX path of (theItem as alias)) is not targetPath then return ""
-        end try
-        set {px, py} to position of theItem
-        return px & "," & py
-    end tell
-end run
-'''
-
-_ICON_HALF = 32  # Finder 图标一般是 32~64pt，position 是图标左上角，往中心偏一点
-
-
-def _locate_macos(path):
-    try:
-        out = subprocess.run(
-            ["osascript", "-e", _FINDER_SCRIPT, path],
-            capture_output=True, text=True, timeout=5,
-        ).stdout.strip()
-        if not out:
-            return None
-        x, y = (int(float(v)) for v in out.split(","))
-        # Finder 的 position 本身就是屏幕坐标（左上角原点），和 Qt 一致
-        return QPoint(x + _ICON_HALF, y + _ICON_HALF)
-    except Exception as e:
-        log(f"[locate] finder failed: {e}")
-        return None

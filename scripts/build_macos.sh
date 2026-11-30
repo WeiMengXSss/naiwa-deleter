@@ -22,9 +22,13 @@ APP="dist/NaiwaDeleter.app"
 /usr/libexec/PlistBuddy -c "Add :LSUIElement bool true" "$APP/Contents/Info.plist" 2>/dev/null \
   || /usr/libexec/PlistBuddy -c "Set :LSUIElement true" "$APP/Contents/Info.plist"
 
+# 修改 Info.plist 后，PyInstaller 生成的签名已失效；重新做本地临时签名再压缩。
+/usr/bin/codesign --force --deep --sign - "$APP"
+/usr/bin/codesign --verify --deep --strict "$APP"
+
 rm -f dist/NaiwaDeleter-macOS.zip
 ditto -c -k --keepParent "$APP" dist/NaiwaDeleter-macOS.zip
 
 echo
-echo "打包完成：$APP（同时压缩为 dist/NaiwaDeleter-macOS.zip）"
+echo "打包完成：${APP}（同时压缩为 dist/NaiwaDeleter-macOS.zip）"
 echo "接下来安装 Finder 快速操作：bash scripts/install_macos_quick_action.sh"
