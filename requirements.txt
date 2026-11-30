@@ -1,0 +1,6 @@
+PyQt6>=6.7.0
+send2trash>=1.8.3
+uiautomation>=2.0; sys_platform == "win32"
+# 开发/打包用（运行时不需要）
+pyinstaller>=6.0.0
+Pillow>=10.0

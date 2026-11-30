@@ -1,0 +1,228 @@
+#!/bin/bash
+# 给 macOS 安装 Finder「快速操作」：右键文件 → 服务 / 快速操作 → 「召唤奶蛙吃掉它」。
+#
+# 用法：
+#   bash scripts/install_macos_quick_action.sh                      # 有 dist/NaiwaDeleter.app 就用它，否则用源码运行
+#   bash scripts/install_macos_quick_action.sh /path/NaiwaDeleter.app
+#   PYTHON=python3 bash scripts/install_macos_quick_action.sh /path/to/main.py
+#
+# 装好后如果右键菜单里没看到：系统设置 → 隐私与安全性 → 扩展 → 访达（Finder），勾上「召唤奶蛙吃掉它」。
+set -euo pipefail
+
+NAME="召唤奶蛙吃掉它"
+WORKFLOW="$HOME/Library/Services/$NAME.workflow"
+OLD_WORKFLOW="$HOME/Library/Services/召唤奶蛙摧毁.workflow"
+[ -d "$OLD_WORKFLOW" ] && rm -rf "$OLD_WORKFLOW"
+PROJECT="$(cd "$(dirname "$0")/.." && pwd)"
+TARGET="${1:-}"
+
+if [ -z "$TARGET" ]; then
+  if [ -d "$PROJECT/dist/NaiwaDeleter.app" ]; then
+    TARGET="$PROJECT/dist/NaiwaDeleter.app"
+  else
+    TARGET="$PROJECT/main.py"
+  fi
+fi
+if [ -d "$TARGET" ]; then
+  TARGET="$(cd "$TARGET" && pwd)"
+else
+  TARGET="$(cd "$(dirname "$TARGET")" && pwd)/$(basename "$TARGET")"
+fi
+
+if [[ "$TARGET" == *.app ]]; then
+  SOURCE="# NaiwaDeleter
+/usr/bin/open -n -a '$TARGET' --args \"\$1\""
+else
+  PYTHON="${PYTHON:-python3}"
+  SOURCE="cd '$PROJECT' || exit 0
+nohup '$PYTHON' '$TARGET' --no-register \"\$1\" >/dev/null 2>&amp;1 &amp;"
+fi
+
+mkdir -p "$WORKFLOW/Contents"
+cat > "$WORKFLOW/Contents/Info.plist" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleIdentifier</key>
+	<string>com.naiwa.deleter.quickaction</string>
+	<key>CFBundleName</key>
+	<string>$NAME</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>NSServices</key>
+	<array>
+		<dict>
+			<key>NSBackgroundColorName</key>
+			<string>background</string>
+			<key>NSIconName</key>
+			<string>NSTouchBarIconName</string>
+			<key>NSMenuItem</key>
+			<dict>
+				<key>default</key>
+				<string>$NAME</string>
+			</dict>
+			<key>NSMessage</key>
+			<string>runWorkflowAsService</string>
+			<key>NSRequiredFeatures</key>
+			<array>
+				<string>WFServiceAcceptsFiles</string>
+			</array>
+			<key>NSSendTypes</key>
+			<array>
+				<string>public.data</string>
+				<string>public.directory</string>
+			</array>
+			<key>NSReturnTypes</key>
+			<array/>
+		</dict>
+	</array>
+</dict>
+</plist>
+EOF
+
+cat > "$WORKFLOW/Contents/document.wflow" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>AMApplicationBuild</key>
+	<string>528</string>
+	<key>AMApplicationVersion</key>
+	<string>2.10</string>
+	<key>AMDArchivingVersion</key>
+	<string>2.0</string>
+	<key>AMDocumentVersion</key>
+	<string>2</string>
+	<key>actions</key>
+	<array>
+		<dict>
+			<key>action</key>
+			<dict>
+				<key>AMAccepts</key>
+				<dict>
+					<key>Container</key>
+					<string>List</string>
+					<key>Optional</key>
+					<true/>
+					<key>Types</key>
+					<array>
+						<string>com.apple.Automator.file.path</string>
+					</array>
+				</dict>
+				<key>AMActionVersion</key>
+				<string>2.0.1</string>
+				<key>AMApplication</key>
+				<array>
+					<string>Automator</string>
+					<string>Automator</string>
+				</array>
+				<key>AMProvides</key>
+				<dict>
+					<key>Container</key>
+					<string>List</string>
+					<key>Types</key>
+					<array>
+						<string>com.apple.cocoa.string</string>
+					</array>
+				</dict>
+				<key>ActionBundlePath</key>
+				<string>/System/Library/Automator/Run Shell Script.action</string>
+				<key>ActionName</key>
+				<string>Run Shell Script</string>
+				<key>ActionParameters</key>
+				<dict>
+					<key>input method</key>
+					<string>1</string>
+					<key>shell</key>
+					<string>/bin/zsh</string>
+					<key>source</key>
+					<string>$SOURCE</string>
+					<key>CheckForShell</key>
+					<true/>
+				</dict>
+				<key>BundleIdentifier</key>
+				<string>com.apple.RunShellScript</string>
+				<key>CFBundleVersion</key>
+				<string>2.0.1</string>
+				<key>CanShowSelectedItemsWhenRun</key>
+				<false/>
+				<key>CanShowWhenRun</key>
+				<true/>
+				<key>Category</key>
+				<array>
+					<string>AMCategoryUtilities</string>
+				</array>
+				<key>Class Name</key>
+				<string>RunShellScriptAction</string>
+				<key>InputUUID</key>
+				<string>3E7A1D0E-6C1F-4E1B-9B5A-0A1B2C3D4E01</string>
+				<key>Keywords</key>
+				<array>
+					<string>Shell</string>
+					<string>Script</string>
+					<string>Unix</string>
+				</array>
+				<key>OutputUUID</key>
+				<string>3E7A1D0E-6C1F-4E1B-9B5A-0A1B2C3D4E02</string>
+				<key>UUID</key>
+				<string>3E7A1D0E-6C1F-4E1B-9B5A-0A1B2C3D4E03</string>
+				<key>UnlocalizedApplication</key>
+				<array>
+					<string>Automator</string>
+					<string>Automator</string>
+				</array>
+				<key>isViewVisible</key>
+				<integer>1</integer>
+				<key>nibPath</key>
+				<string>/System/Library/Automator/Run Shell Script.action/Contents/Resources/Base.lproj/IAModel.nib</string>
+			</dict>
+			<key>isViewVisible</key>
+			<integer>1</integer>
+		</dict>
+	</array>
+	<key>connectors</key>
+	<dict/>
+	<key>workflowMetaData</key>
+	<dict>
+		<key>applicationBundleID</key>
+		<string>com.apple.finder</string>
+		<key>applicationBundleIDIsDefault</key>
+		<false/>
+		<key>inputType</key>
+		<string>com.apple.Automator.fileSystemObject</string>
+		<key>outputType</key>
+		<string>com.apple.Automator.nothing</string>
+		<key>presentationMode</key>
+		<integer>11</integer>
+		<key>processesInput</key>
+		<integer>0</integer>
+		<key>serviceInputTypeIdentifier</key>
+		<string>com.apple.Automator.fileSystemObject</string>
+		<key>serviceApplicationBundleID</key>
+		<string>com.apple.finder</string>
+		<key>serviceApplicationPath</key>
+		<string>/System/Library/CoreServices/Finder.app</string>
+		<key>serviceName</key>
+		<string>$NAME</string>
+		<key>systemImageName</key>
+		<string>NSTouchBarIconName</string>
+		<key>useAutomaticInputType</key>
+		<integer>0</integer>
+		<key>workflowTypeIdentifier</key>
+		<string>com.apple.Automator.servicesMenuAction</string>
+	</dict>
+</dict>
+</plist>
+EOF
+
+# 让系统刷新服务菜单缓存
+/System/Library/CoreServices/pbs -flush 2>/dev/null || true
+
+plutil -lint "$WORKFLOW/Contents/Info.plist" "$WORKFLOW/Contents/document.wflow"
+echo "已安装：$WORKFLOW"
+echo "调用目标：$TARGET"
+echo "现在在 Finder 里右键一个文件 → 服务 / 快速操作 → 「$NAME」。"
+echo "如果没看到：系统设置 → 隐私与安全性 → 扩展 → 访达，勾上「$NAME」。"

@@ -1,0 +1,82 @@
+{
+  "canvas": [
+    640,
+    618
+  ],
+  "pet_scale": 0.243,
+  "clips": {
+    "walk": {
+      "dir": "walk",
+      "count": 8,
+      "fps": 10,
+      "w": 640,
+      "h": 618,
+      "ax": 320,
+      "ay": 618
+    },
+    "laugh": {
+      "dir": "laugh",
+      "count": 136,
+      "fps": 30,
+      "w": 640,
+      "h": 618,
+      "ax": 320,
+      "ay": 618
+    },
+    "idle": {
+      "dir": "idle",
+      "count": 1,
+      "fps": 1,
+      "w": 640,
+      "h": 618,
+      "ax": 320,
+      "ay": 618
+    },
+    "eat_open": {
+      "dir": "eat_open",
+      "count": 19,
+      "fps": 15,
+      "w": 640,
+      "h": 618,
+      "ax": 320,
+      "ay": 618
+    },
+    "eat_chew": {
+      "dir": "eat_chew",
+      "count": 6,
+      "fps": 12,
+      "w": 640,
+      "h": 618,
+      "ax": 320,
+      "ay": 618
+    },
+    "point": {
+      "dir": "point",
+      "count": 1,
+      "fps": 1,
+      "w": 640,
+      "h": 618,
+      "ax": 320,
+      "ay": 618
+    },
+    "ask": {
+      "dir": "ask",
+      "count": 1,
+      "fps": 1,
+      "w": 640,
+      "h": 700,
+      "ax": 320,
+      "ay": 658,
+      "hand": [
+        101,
+        147
+      ]
+    }
+  },
+  "sources": [
+    "repo/naiwa-desktop-pet: walk.nwp / seq.nwp / 原版笑声.wav",
+    "repo/naiwa-pet-v2.5.1: 素材.nwp（laugh 25-160 帧）",
+    "repo/naiwa-pet-v2.5.1: drag.nwp 第 0-18 帧（张嘴吃文件；30 帧后是转身，不采用）",
+    "repo/NaiJia/角色/奶蛙/定格.png: 高清指向姿势"
+  ]
+}
