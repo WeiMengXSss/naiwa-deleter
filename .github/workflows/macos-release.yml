@@ -1,0 +1,80 @@
+name: macOS release
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15-intel
+            arch: x86_64
+          - runner: macos-15
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check runner architecture
+        env:
+          EXPECTED_ARCH: ${{ matrix.arch }}
+        run: test "$(uname -m)" = "$EXPECTED_ARCH"
+      - name: Test Finder service generation
+        run: python -m unittest discover -s tests -p 'test_macos_quick_action.py' -v
+      - name: Build App
+        env:
+          PYTHON: python
+        run: bash scripts/build_macos.sh
+      - name: Verify packaged architecture and run demonstration
+        env:
+          EXPECTED_ARCH: ${{ matrix.arch }}
+        run: |
+          python scripts/verify_macos_bundle.py dist/NaiwaDeleter.app --arch "$EXPECTED_ARCH"
+          python -m unittest discover -s tests -p 'test_macos_bundle.py' -v
+      - name: Package download
+        run: |
+          bash scripts/package_macos_release.sh
+          python -m unittest discover -s tests -p 'test_macos_release.py' -v
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macOS-${{ matrix.arch }}
+          path: dist/releases/*
+          if-no-files-found: error
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: macOS-*
+          merge-multiple: true
+          path: release-files
+      - name: Create release with both native Apps
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          options=()
+          if [[ "$RELEASE_TAG" == *-* ]]; then
+            options+=(--prerelease)
+          fi
+          gh release create "$RELEASE_TAG" release-files/* \
+            --verify-tag --title "NaiwaDeleter $RELEASE_TAG · macOS" \
+            --notes-file docs/macos-release-notes.md "${options[@]}"

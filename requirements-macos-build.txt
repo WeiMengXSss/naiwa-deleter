@@ -1,0 +1,12 @@
+# 与 macOS 实机复测使用同一组依赖；Intel 与 Apple Silicon 分别原生打包。
+-r requirements.txt
+PyQt6==6.10.2
+PyQt6-Qt6==6.10.2
+PyQt6-sip==13.10.2
+send2trash==2.2.0
+pyinstaller==6.22.3
+Pillow==11.3.0
+pyinstaller-hooks-contrib==2026.10
+macholib==1.16.4
+altgraph==0.17.5
+packaging==26.3
