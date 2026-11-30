@@ -1,4 +1,6 @@
 """奶蛙头顶的气泡和「是 / 不是」按钮。样式参考 naiwa-pet：深色圆角、白字、小尾巴。"""
+import sys
+
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPainterPath, QPen
 from PyQt6.QtWidgets import (QGraphicsDropShadowEffect, QHBoxLayout, QPushButton, QWidget)
@@ -14,6 +16,8 @@ _WINDOW_FLAGS = (Qt.WindowType.FramelessWindowHint | Qt.WindowType.Tool | Qt.Win
 
 def _popup_flags(widget):
     widget.setWindowFlags(_WINDOW_FLAGS)
+    if sys.platform == "darwin":
+        widget.setAttribute(Qt.WidgetAttribute.WA_MacAlwaysShowToolWindow)
     widget.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
     widget.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
 

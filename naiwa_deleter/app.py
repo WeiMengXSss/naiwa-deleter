@@ -13,6 +13,7 @@
 import math
 import os
 import random
+import sys
 import time
 
 from PyQt6.QtCore import (QEasingCurve, QFileInfo, QPoint, QPointF, QPropertyAnimation, QRect, QSize, QTimer,
@@ -74,6 +75,8 @@ class NaiwaDeleter(QWidget):
         if transparent_input is not None:
             flags |= transparent_input
         self.setWindowFlags(flags)
+        if sys.platform == "darwin":
+            self.setAttribute(Qt.WidgetAttribute.WA_MacAlwaysShowToolWindow)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
         self.setGeometry(self.screen_geo)

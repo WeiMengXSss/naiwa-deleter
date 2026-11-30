@@ -29,14 +29,30 @@ else
   TARGET="$(cd "$(dirname "$TARGET")" && pwd)/$(basename "$TARGET")"
 fi
 
+# Bash 3.2 必须先切换到 C locale 再调用 %q；只给 printf 临时赋值仍可能破坏中文编码。
+# 在子 Shell 中生成 ASCII 转义，避免改变安装脚本其余部分的 locale。
+quote_shell() (
+  export LC_ALL=C
+  printf '%q' "$1"
+)
+QUOTED_TARGET="$(quote_shell "$TARGET")"
 if [[ "$TARGET" == *.app ]]; then
   SOURCE="# NaiwaDeleter
-/usr/bin/open -n -a '$TARGET' --args \"\$1\""
+/usr/bin/open -n -a $QUOTED_TARGET --args \"\$1\""
 else
   PYTHON="${PYTHON:-python3}"
-  SOURCE="cd '$PROJECT' || exit 0
-nohup '$PYTHON' '$TARGET' --no-register \"\$1\" >/dev/null 2>&amp;1 &amp;"
+  if ! PYTHON="$(command -v "$PYTHON")"; then
+    echo "找不到 Python 解释器，请用 PYTHON 指定可执行文件。" >&2
+    exit 1
+  fi
+  PYTHON="$(cd "$(dirname "$PYTHON")" && pwd)/$(basename "$PYTHON")"
+  QUOTED_PROJECT="$(quote_shell "$PROJECT")"
+  QUOTED_PYTHON="$(quote_shell "$PYTHON")"
+  SOURCE="cd $QUOTED_PROJECT || exit 1
+nohup $QUOTED_PYTHON $QUOTED_TARGET --no-register \"\$1\" >/dev/null 2>&1 &"
 fi
+# Shell 引用保护命令参数；这里再保护写入 plist 的 XML 文本。
+SOURCE="$(printf '%s' "$SOURCE" | LC_ALL=C sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g')"
 
 mkdir -p "$WORKFLOW/Contents"
 cat > "$WORKFLOW/Contents/Info.plist" <<EOF
@@ -224,5 +240,5 @@ EOF
 plutil -lint "$WORKFLOW/Contents/Info.plist" "$WORKFLOW/Contents/document.wflow"
 echo "已安装：$WORKFLOW"
 echo "调用目标：$TARGET"
-echo "现在在 Finder 里右键一个文件 → 服务 / 快速操作 → 「$NAME」。"
-echo "如果没看到：系统设置 → 隐私与安全性 → 扩展 → 访达，勾上「$NAME」。"
+echo "现在在 Finder 里右键一个文件 → 服务 / 快速操作 → 「${NAME}」。"
+echo "如果没看到：系统设置 → 隐私与安全性 → 扩展 → 访达，勾上「${NAME}」。"
