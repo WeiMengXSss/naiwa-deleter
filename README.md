@@ -26,6 +26,18 @@
 
 macOS 没有注册表，对应的是 Finder 的「快速操作」。
 
+#### 直接下载 App（推荐）
+
+[macOS 测试版下载](https://github.com/WeiMengXSss/naiwa-deleter/releases/tag/v2.0.0-macos-preview.1)目前发布在贡献者的 fork；后续正式版可在[本项目 Releases 页面](https://github.com/wmfan2002-cloud/naiwa-deleter/releases)下载。需要 macOS 14 Sonoma 或更新版本；M 系列芯片选择 `arm64`，Intel 芯片选择 `x86_64`。**不需要安装 Python、Git 或 Xcode。**
+
+1. 解压 ZIP，把 `NaiwaDeleter.app` 拖入「应用程序」。
+2. 双击安装包里的 `Install Finder Menu.command`，安装 Finder 右键菜单并启动 App。
+3. 右键文件 → **快速操作 / 服务 → 召唤奶蛙吃掉它**。
+
+首次打开如被系统拦截，先尝试打开，再到「系统设置 → 隐私与安全性」中选择「仍要打开」。App 使用本地临时签名，尚未经过 Apple 公证。卸载右键菜单可双击 `Uninstall Finder Menu.command`。完整说明也附在 ZIP 中。
+
+#### 从源码打包
+
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
@@ -68,7 +80,11 @@ powershell -ExecutionPolicy Bypass -File scripts\build_windows.ps1
 ```bash
 # macOS → dist/NaiwaDeleter.app + dist/NaiwaDeleter-macOS.zip
 bash scripts/build_macos.sh
+# 附上双击安装/卸载入口和使用说明 → dist/releases/NaiwaDeleter-macOS-{架构}.zip
+bash scripts/package_macos_release.sh
 ```
+
+GitHub Actions 的 `macOS release` 工作流程分别在 Intel 和 Apple Silicon 上原生打包、验证并运行演示。推送 `v*` 标签后，两个架构的 ZIP 和 SHA-256 校验文件会自动上传到该仓库的 GitHub Release；手动运行工作流程时，构建产物可从 Actions 页面下载。
 
 单文件 exe 每次右键要先解压自己，大约 1~2 秒才出现奶蛙，属正常现象。打包只带入 `assets/naiwa/` 和笑声，不再带旧版精灵图，所以体积比 1.x 小。
 

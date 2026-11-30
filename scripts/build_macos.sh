@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 PYTHON="${PYTHON:-python3}"
-"$PYTHON" -m pip install -r requirements.txt
+"$PYTHON" -m pip install -r requirements-macos-build.txt
 ROOT="$(pwd)"
 "$PYTHON" -m PyInstaller --noconfirm --clean --windowed \
     --name NaiwaDeleter \
@@ -18,13 +18,31 @@ ROOT="$(pwd)"
     "$ROOT/main.py"
 
 APP="dist/NaiwaDeleter.app"
-# 这只是个右键菜单唤起的小工具，不在 Dock 里显示图标
-/usr/libexec/PlistBuddy -c "Add :LSUIElement bool true" "$APP/Contents/Info.plist" 2>/dev/null \
-  || /usr/libexec/PlistBuddy -c "Set :LSUIElement true" "$APP/Contents/Info.plist"
+# 设置真实版本和最低系统版本，并让常驻进程只显示菜单栏图标。
+"$PYTHON" - "$APP/Contents/Info.plist" <<'PY'
+from pathlib import Path
+import plistlib
+import sys
+from naiwa_deleter import __version__
+
+path = Path(sys.argv[1])
+with path.open("rb") as stream:
+    info = plistlib.load(stream)
+info.update({
+    "CFBundleIdentifier": "com.naiwa.deleter",
+    "CFBundleShortVersionString": __version__,
+    "CFBundleVersion": __version__,
+    "LSMinimumSystemVersion": "14.0",
+    "LSUIElement": True,
+})
+with path.open("wb") as stream:
+    plistlib.dump(info, stream)
+PY
 
 # 修改 Info.plist 后，PyInstaller 生成的签名已失效；重新做本地临时签名再压缩。
 /usr/bin/codesign --force --deep --sign - "$APP"
 /usr/bin/codesign --verify --deep --strict "$APP"
+"$PYTHON" scripts/verify_macos_bundle.py "$APP"
 
 rm -f dist/NaiwaDeleter-macOS.zip
 ditto -c -k --keepParent "$APP" dist/NaiwaDeleter-macOS.zip
