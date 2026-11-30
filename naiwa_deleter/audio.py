@@ -1,4 +1,9 @@
-"""奶蛙笑声。素材缺失时静默跳过，不影响流程。"""
+"""奶蛙笑声。
+
+固定使用 `repo/naiwa-desktop-pet/原版笑声.wav`（原版 C# `Assets.AudioPath` 指向的同一份）；
+NaiJia/Naiwa 的 622k 版本是另一条录音，开头多约 0.4 秒空白、整体更轻，本流程不使用。
+素材缺失时静默跳过，不影响流程。
+"""
 import os
 
 from PyQt6.QtCore import QUrl

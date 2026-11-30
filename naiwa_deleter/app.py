@@ -372,7 +372,8 @@ class NaiwaDeleter(QWidget):
         self._ring_timer.stop()
         self.update()
         self.pet.stop()
-        self._set_clip("idle", flip=self._flip_file)
+        # 原版 feed.nwp 的语义就是“被打扰后发蔫 1 秒”，用在这里回应「不是」比站着发呆更合适
+        self._set_clip("feed", flip=self._flip_file)
         self.bubble.setText("等太久了，先走了～" if quiet else self.rng.choice(BYE_TEXTS))
         self._show_bubble_above()
         self._after(1100, self.leave)

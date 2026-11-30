@@ -1,7 +1,7 @@
 """把 repo/ 里的奶蛙素材整理成 assets/naiwa/ 下的统一帧序列。
 
 素材来源（按重要程度）：
-  repo/naiwa-desktop-pet/        走路 walk.nwp、指向姿势 seq.nwp、吃饱 feed.nwp、难过 sad.nwp、
+  repo/naiwa-desktop-pet/        走路 walk.nwp、指向姿势 seq.nwp、发蔫 feed.nwp、
                                  原版笑声.wav —— 最主要
   repo/naiwa-pet-v2.5.1/         素材.nwp（426x618 @30fps）里的大笑帧、待机帧、张嘴帧
   repo/NaiJia/角色/奶蛙/定格.png  高分辨率的指向姿势（和 seq.nwp 同一姿势，用来做“歪头问话”）
@@ -188,6 +188,13 @@ def main():
         clips[name] = {"dir": name, "count": 1, "fps": 1, "w": CANVAS_W, "h": CANVAS_H,
                        "ax": HEAD_X, "ay": FEET_Y}
 
+    # ---------- 发蔫（点「不是」/超时后的反应） ----------
+    z = _open_nwp(os.path.join(REPO, "naiwa-desktop-pet", "feed.nwp"))
+    feed = _paste_aligned(_read_png(z, "feed/0000.png"))
+    _save(feed, "feed", "0000.png")
+    clips["feed"] = {"dir": "feed", "count": 1, "fps": 1, "w": CANVAS_W, "h": CANVAS_H,
+                     "ax": HEAD_X, "ay": FEET_Y}
+
     # ---------- 吃：drag.nwp 的“张嘴”段（原版就是拿它做吃文件/悬停张嘴的） ----------
     # drag.nwp 120 帧里，0 是闭嘴，1~19 是张大嘴；19 帧身体开始转，20 帧以后合嘴/转身，30 帧后是转圈，
     # 都不是吃，所以张嘴段只取 0~18（从闭嘴开始，到最大张嘴、身体还没转走）。
@@ -241,7 +248,7 @@ def main():
         "pet_scale": PET_SCALE,
         "clips": clips,
         "sources": [
-            "repo/naiwa-desktop-pet: walk.nwp / seq.nwp / 原版笑声.wav",
+            "repo/naiwa-desktop-pet: walk.nwp / seq.nwp / feed.nwp（点「不是」后的发蔫） / 原版笑声.wav",
             "repo/naiwa-pet-v2.5.1: 素材.nwp（laugh 25-160 帧）",
             "repo/naiwa-pet-v2.5.1: drag.nwp 第 0-18 帧（张嘴吃文件；30 帧后是转身，不采用）",
             "repo/NaiJia/角色/奶蛙/定格.png: 高清指向姿势",
@@ -251,11 +258,12 @@ def main():
         json.dump(manifest, f, ensure_ascii=False, indent=2)
 
     if args.preview:
-        names = [("walk", 0), ("walk", 4), ("idle", 0), ("laugh", 30), ("laugh", 79),
+        names = [("walk", 0), ("walk", 4), ("feed", 0), ("idle", 0), ("laugh", 30), ("laugh", 79),
                  ("eat_open", 0), ("eat_open", 9), ("eat_open", 18), ("eat_chew", 0),
                  ("eat_chew", 1), ("point", 0), ("ask", 0)]
         cell_w, cell_h = 220, 300
-        sheet = Image.new("RGBA", (cell_w * 4, cell_h + 20), (238, 238, 238, 255))
+        rows = (len(names) + 3) // 4
+        sheet = Image.new("RGBA", (cell_w * 4, cell_h * rows + 20), (238, 238, 238, 255))
         d = ImageDraw.Draw(sheet)
         for k, (clip, idx) in enumerate(names):
             fp = os.path.join(OUT, clip, "%04d.png" % idx)

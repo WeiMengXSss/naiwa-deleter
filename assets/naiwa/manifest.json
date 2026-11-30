@@ -32,6 +32,15 @@
       "ax": 320,
       "ay": 618
     },
+    "feed": {
+      "dir": "feed",
+      "count": 1,
+      "fps": 1,
+      "w": 640,
+      "h": 618,
+      "ax": 320,
+      "ay": 618
+    },
     "eat_open": {
       "dir": "eat_open",
       "count": 19,
@@ -74,7 +83,7 @@
     }
   },
   "sources": [
-    "repo/naiwa-desktop-pet: walk.nwp / seq.nwp / 原版笑声.wav",
+    "repo/naiwa-desktop-pet: walk.nwp / seq.nwp / feed.nwp（点「不是」后的发蔫） / 原版笑声.wav",
     "repo/naiwa-pet-v2.5.1: 素材.nwp（laugh 25-160 帧）",
     "repo/naiwa-pet-v2.5.1: drag.nwp 第 0-18 帧（张嘴吃文件；30 帧后是转身，不采用）",
     "repo/NaiJia/角色/奶蛙/定格.png: 高清指向姿势"

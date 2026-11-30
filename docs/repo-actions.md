@@ -1,6 +1,6 @@
 # repo 里的奶蛙动作整理（吃文件相关）
 
-更新：2026-11-29
+更新：2026-11-30
 
 ## 一句话结论
 
@@ -18,7 +18,8 @@
 |---|---|---|---|---|
 | `walk` | `naiwa-desktop-pet/walk.nwp` | 8 帧（0~7） | 10 | 朝左的 8 帧循环；向右走时镜像 |
 | `laugh` | `naiwa-pet-v2.5.1/素材.nwp` 的 `laugh/` | 25~160（136 帧） | 30 | 捧腹大笑；第一次和确认后都用 |
-| `idle` | 同一包 `laugh/0000` | 1 帧 | — | 闭嘴站立；吃完/拒绝后落地用 |
+| `idle` | 同一包 `laugh/0000` | 1 帧 | — | 闭嘴站立；吃完后落地用 |
+| `feed` | `naiwa-desktop-pet/feed.nwp` | 1 帧 | — | 低头垂手的发蔫表情；点「不是」/超时后停 1 秒 |
 | `eat_open` | `naiwa-pet-v2.5.1/drag.nwp` | 0~18（19 帧） | 15 | 闭嘴 → 慢慢张大嘴；正常眼睛 |
 | `eat_chew` | 同包 `drag/0018` 与 `drag/0000` | `[18,0,18,0,18,0]`（6 帧） | 12 | 用原包张口/闭嘴帧交替，做 3 次咀嚼 |
 | `point` | `NaiJia/角色/奶蛙/定格.png` | 1 帧 | — | 高清指向姿势，1117×1408 |
@@ -60,6 +61,25 @@ Draw(assets.Drag.Frame(1 + num20), ...);
 ![feed / hold / hunger / fat 对照](img/states_not_eat.png)
 
 这四张经常被误认为“吃”：feed 是发蔫，hold 是被抱，hunger 是乞讨，fat 是吃满 10 个后的胖袋鼠。
+
+### 点「不是」为什么用 `feed`，不用 `sad`
+
+`feed.nwp` 在原版里的语义就是“鼠标移开后，低头垂手发蔫 1 秒”，正好对应被拒绝后的反应；它是站姿，和前面的指向姿势切换时身体不会突然坐下去。`sad.nwp` 是坐在地上、抱膝低头的难过状态，情绪更重，切换时姿态跳变也大，所以只把它留在“明确不能用于吃”的清单里，不用于这里的“那算了～”。
+
+## 音效选择
+
+repo 里真正和奶蛙大笑相关的是这几种：
+
+| 候选 | 大小 / 时长 / 格式 | 结论 |
+|---|---|---|
+| `naiwa-desktop-pet/原版笑声.wav` | 549,742 B / 12.46s / 22050Hz 单声道 16bit | **采用**；原版 C# `PetWindow` 的 `Assets.AudioPath` 就指向它，和当前角色、动作最贴 |
+| `naiwa-pet-v2.5.1/原版笑声.wav` | 549,742 B / 同上 | 和上一份完全相同（SHA256 相同），是重复文件 |
+| `NaiJia/角色/奶蛙/声音.wav` | 622,482 B / 14.11s / 22050Hz 单声道 16bit | 另一条录音，不是同一 take：开头多约 0.4 秒空白、整体 RMS 更低、时长更长，不适合 1~3 秒的短笑，未采用 |
+| `assets/audio/laugh.mp3` | 407,040 B / 压缩格式 | 同一段笑声的 MP3 压缩版，音质不如 WAV，未采用 |
+| `naiwa-desktop-pet/cry.wav` | 800,078 B / 40kHz 双声道 | 哭泣音效，留给难过/被抛场景；本流程的「不是」只用发蔫动作，不播哭泣，避免过重 |
+| `naiwa-pet-v2.5.1/dance.mp3` | 19.1 MB | 群舞配乐；本项目没有群舞动作，不用 |
+
+最终选择：**`naiwa-desktop-pet/原版笑声.wav`**，也就是当前 `assets/audio/naiwa_laugh.wav`。它长度 12.46 秒，但每次只在笑 1~3 秒时播放，随后 `Audio.stop()` 截断；音色和桌面宠物原版一致，比 622k 的 NaiJia 版更直接、更适合短促的召唤表演。
 
 ## 原版到底怎么“吃”
 
@@ -115,7 +135,7 @@ walk（12fps，从屏幕边跑到文件旁）
   → leave（12fps，跑出屏幕；单次表演窗口关闭，常驻托盘继续待命）
 ```
 
-点「不是」：不删文件，说一句「那算了～」，直接 leave。
+点「不是」：不删文件，先切到 `feed` 低头发蔫 1 秒，说一句「那算了～」，再 leave。
 
 ## 帧率实测
 
@@ -151,7 +171,7 @@ walk（12fps，从屏幕边跑到文件旁）
 python scripts\prepare_naiwa_assets.py --preview
 ```
 
-会重新生成 `assets/naiwa/`（walk、laugh、idle、eat_open、eat_chew、point、ask）以及 `build/naiwa_preview.png`。
+会重新生成 `assets/naiwa/`（walk、laugh、idle、feed、eat_open、eat_chew、point、ask）以及 `build/naiwa_preview.png`。
 
 单独看吃动作：
 
