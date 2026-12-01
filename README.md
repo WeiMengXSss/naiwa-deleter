@@ -1,5 +1,7 @@
 # 🐸 naiwa-deleter —— 召唤奶蛙吃掉文件
 
+> **Windows 用户请优先选择目录版（Portable，推荐）**：启动和右键转发更快；解压后保持整个文件夹，不要只把 exe 拿出来。单文件版仅作备用。
+
 右键一个文件 → **「召唤奶蛙吃掉它」** → 常驻后台的奶蛙才从屏幕边跑出来，走到文件旁边：
 
 1. 走路 60 帧 → 收步落地 31 帧 → 看文件 8 帧；
@@ -12,11 +14,21 @@
 
 动作、音效、询问卡片和演出节奏参考 `repo/win-x64`（奶蛙吃文件 0.10.5）；走路、大笑、吃、打嗝、得意、跑走等 517 张 PNG 和 12 个音效均来自参考版。常规画布 400×446，`encore / launch / run` 使用参考版的 576×446 宽画布，运行时按原图宽高比缩放到 `PET_SCALE=0.42`，人物约 161px 高，不会横向压扁。旧的 `repo/naiwa-desktop-pet`、`repo/naiwa-pet-v2.5.1`、`repo/NaiJia` 仍保留作历史对照，但当前版本不再使用旧的 `assets/naiwa` 动作链。
 
+## 下载
+
+| 平台 | 版本 | 说明 |
+| --- | --- | --- |
+| Windows x64 | **[目录版（推荐）](https://github.com/wmfan2002-cloud/naiwa-deleter/releases/download/v2.1.1-windows/NaiwaDeleter-Windows-x64-Portable.zip)** | 启动、右键转发最快；解压后保持 `NaiwaDeleter` 文件夹完整 |
+| Windows x64 | [单文件版](https://github.com/wmfan2002-cloud/naiwa-deleter/releases/download/v2.1.1-windows/NaiwaDeleter-Windows-x64.zip) | 只有一个 exe，适合备用；启动会慢 2~5 秒 |
+| macOS | [macOS 测试版](https://github.com/WeiMengXSss/naiwa-deleter/releases/tag/v2.0.0-macos-preview.1) | Apple Silicon / Intel；新版 Mac 包待 macOS 验证后发布 |
+
+Windows 默认推荐目录版。单文件版只适合临时使用或只想要一个 exe 的场景。
+
 ## 安装与使用
 
 ### Windows
 
-1. 拿到 `dist\NaiwaDeleter.exe`（自己打包见下文），**双击运行一次**：它只会缩到系统托盘常驻，并把右键菜单写进注册表；**不会**召唤奶蛙。托盘会弹一条「奶蛙已常驻后台」的提示。
+1. 下载上面的 **Windows 目录版（推荐）**，解压后双击 `NaiwaDeleter\NaiwaDeleter.exe`（不要只把 exe 拿出来）；如果下载的是单文件版，则直接双击 `NaiwaDeleter.exe`。**双击运行一次**：它只会缩到系统托盘常驻，并把右键菜单写进注册表；**不会**召唤奶蛙。托盘会弹一条「奶蛙已常驻后台」的提示。
 2. 在桌面或任意文件夹里右键文件 → **召唤奶蛙吃掉它** → 奶蛙这时才跑出来。
    - Windows 11 默认把第三方菜单收进「显示更多选项」，点开后才能看到；Windows 10 会直接显示在右键菜单里。
 3. 退出常驻进程：右键托盘图标 → **退出奶蛙**，或者运行 `NaiwaDeleter.exe --quit`。
