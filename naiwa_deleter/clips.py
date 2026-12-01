@@ -13,7 +13,7 @@ from PyQt6.QtWidgets import QWidget
 
 from .resources import asset, log
 
-CACHE_FRAMES = 360
+CACHE_FRAMES = 600
 
 
 class ClipBank:
@@ -50,8 +50,11 @@ class ClipBank:
         pm = QPixmap(path)
         if pm.isNull():
             raise FileNotFoundError("缺少奶蛙素材: %s" % path)
-        w = max(1, round(c["w"] * self.scale * self.dpr))
-        h = max(1, round(c["h"] * self.scale * self.dpr))
+        # 参考版按“高度”缩放到统一人物身高，再按原图宽高比算宽度。
+        # encore / launch / run 的原图是 576×446，不能强行压成 400×446，
+        # 否则人物在吃完和跑走阶段会被横向压扁。
+        h = max(1, round(pm.height() * self.scale * self.dpr))
+        w = max(1, round(pm.width() * self.scale * self.dpr))
         pm = pm.scaled(w, h, Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)
         if flip:
             pm = pm.transformed(QTransform().scale(-1, 1), Qt.TransformationMode.SmoothTransformation)
@@ -90,13 +93,19 @@ class ClipBank:
             return None
         return round(pm.width() * self.scale), round(pm.height() * self.scale)
 
-    def prewarm(self):
-        """常驻不需要，但一次召唤里先把走路帧读进来，起跑不会卡。"""
+    def prewarm_names(self, names):
+        """只预热指定动作；首屏先保证 walk/land/look 立刻可播。"""
         try:
-            for i in range(self.clips["walk"]["count"]):
-                self.frame("walk", i, False)
+            for name in names:
+                c = self.clips[name]
+                for i in range(c["count"]):
+                    self.frame(name, i, False)
         except Exception as e:
             log(f"[naiwa] prewarm failed: {e}")
+
+    def prewarm(self):
+        """把全部动作帧按目标尺寸缓存好（用于测试/离线烘焙）。"""
+        self.prewarm_names(tuple(self.clips.keys()))
 
 
 class ClipView(QWidget):

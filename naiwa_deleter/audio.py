@@ -1,12 +1,14 @@
 """参考版 `win-x64` 的 12 个专用音效。
 
-每个音效一个 QMediaPlayer，允许脚步、笑声、吃东西的声音按时间轴排队；
+参考版使用 `System.Media.SoundPlayer` 一类低延迟播放器；这里用
+`QSoundEffect`，并在创建时一次性把所有 WAV 预加载好。这样时间轴到点
+再调用 `play()` 时不会临时读文件/建播放器，声音不会比画面晚半拍。
 少一个文件也不会让整段表演失败，只会静默。
 """
 import os
 
 from PyQt6.QtCore import QUrl
-from PyQt6.QtMultimedia import QAudioOutput, QMediaPlayer
+from PyQt6.QtMultimedia import QSoundEffect
 
 from .resources import asset, log
 
@@ -29,44 +31,43 @@ SOUND_NAMES = (
 class Audio:
     def __init__(self):
         self.enabled = True
-        self.players = {}
-        self.outputs = {}
+        self.sounds = {}
         self.missing = set()
+        self._load_all()
 
-    def _player(self, name):
+    def _load_all(self):
         if not self.enabled:
-            return None
-        hit = self.players.get(name)
-        if hit is not None:
-            return hit
-        if name in self.missing:
-            return None
+            return
+        for name in SOUND_NAMES:
+            self._load(name)
+
+    def _load(self, name):
+        if name in self.sounds or name in self.missing:
+            return
         path = asset("audio", f"{name}.wav")
         if not os.path.exists(path):
             self.missing.add(name)
             log(f"[audio] missing {path}")
-            return None
+            return
         try:
-            player = QMediaPlayer()
-            output = QAudioOutput()
-            player.setAudioOutput(output)
-            player.setSource(QUrl.fromLocalFile(path))
-            output.setVolume(0.86)
-            self.players[name] = player
-            self.outputs[name] = output
-            return player
+            sound = QSoundEffect()
+            sound.setSource(QUrl.fromLocalFile(path))
+            sound.setVolume(0.86)
+            sound.setLoopCount(1)
+            self.sounds[name] = sound
         except Exception as e:
             self.missing.add(name)
             log(f"[audio] {name} disabled: {e}")
-            return None
 
     def play(self, name):
-        player = self._player(name)
-        if player is None:
+        sound = self.sounds.get(name)
+        if sound is None:
             return
         try:
-            player.setPosition(0)
-            player.play()
+            # 同一个音效可能在 0.55s 内连续触发（脚步），先停再播避免排队。
+            if sound.isPlaying():
+                sound.stop()
+            sound.play()
         except Exception as e:
             log(f"[audio] play {name} failed: {e}")
 
@@ -75,15 +76,15 @@ class Audio:
 
     def stop(self, name=None):
         if name is None:
-            for player in self.players.values():
+            for sound in self.sounds.values():
                 try:
-                    player.stop()
+                    sound.stop()
                 except Exception:
                     pass
             return
-        player = self.players.get(name)
-        if player is not None:
+        sound = self.sounds.get(name)
+        if sound is not None:
             try:
-                player.stop()
+                sound.stop()
             except Exception:
                 pass

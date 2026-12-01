@@ -5,12 +5,12 @@
 1. 走路 60 帧 → 收步落地 31 帧 → 看文件 8 帧；
 2. 捧腹大笑 87 帧（2.9 秒）；
 3. 转身 28 帧，抬手指向文件、问 **「是它吗？」**，旁边显示文件名和「是的就是它 / 不对，搞错了」；
-4. 点「是」→ 再大笑 2.9 秒 → 吃 122 帧（约 4 秒，文件图标沿 `meal.json` 轨迹进入嘴里，约 1 秒时进回收站）→ 打嗝 43 帧 → 得意 60 帧 → 起跑 10 帧 → 跑走 8 帧，然后窗口关闭；
+4. 点「是」→ 再大笑 2.9 秒 → 吃 122 帧（约 4 秒，约 1 秒时进回收站）→ 打嗝 43 帧 → 弹出「嗝～ / 好吃 / 饱了」→ 得意 60 帧 → 起跑 10 帧 → 跑走 8 帧，然后窗口关闭；
 5. 点「不是」→ 停留很短约 0.25 秒 → 起跑、跑走，不删文件。
 
 **常驻的是后台托盘进程，不是奶蛙本身**：双击 exe 只会出现托盘图标，不会让奶蛙跑到桌面上；只有右键文件选择菜单后，奶蛙才出现，演完就消失，托盘继续待命。常驻进程保留单实例、队列（最多 3 个）和 25 秒确认超时；macOS 使用 Finder 快速操作。
 
-动作、音效、询问卡片和演出节奏参考 `repo/win-x64`（奶蛙吃文件 0.10.5）；走路、大笑、吃、打嗝、得意、跑走等 517 张 PNG 和 12 个音效均来自参考版。素材画布 400×446，脚底锚点一致，运行时 `PET_SCALE=0.42`，人物约 161px 高。旧的 `repo/naiwa-desktop-pet`、`repo/naiwa-pet-v2.5.1`、`repo/NaiJia` 仍保留作历史对照，但当前版本不再使用旧的 `assets/naiwa` 动作链。
+动作、音效、询问卡片和演出节奏参考 `repo/win-x64`（奶蛙吃文件 0.10.5）；走路、大笑、吃、打嗝、得意、跑走等 517 张 PNG 和 12 个音效均来自参考版。常规画布 400×446，`encore / launch / run` 使用参考版的 576×446 宽画布，运行时按原图宽高比缩放到 `PET_SCALE=0.42`，人物约 161px 高，不会横向压扁。旧的 `repo/naiwa-desktop-pet`、`repo/naiwa-pet-v2.5.1`、`repo/NaiJia` 仍保留作历史对照，但当前版本不再使用旧的 `assets/naiwa` 动作链。
 
 ## 安装与使用
 
@@ -76,6 +76,8 @@ python main.py --unregister       # 移除右键菜单，并让常驻实例退�
 ```powershell
 # Windows → dist\NaiwaDeleter.exe（单文件）
 powershell -ExecutionPolicy Bypass -File scripts\build_windows.ps1
+# Windows → dist\windows\NaiwaDeleter\（推荐，启动更快）
+powershell -ExecutionPolicy Bypass -File scripts\build_windows_onedir.ps1
 ```
 
 ```bash
@@ -87,7 +89,7 @@ bash scripts/package_macos_release.sh
 
 GitHub Actions 的 `macOS release` 工作流程分别在 Intel 和 Apple Silicon 上原生打包、验证并运行演示。推送 `v*` 标签后，两个架构的 ZIP 和 SHA-256 校验文件会自动上传到该仓库的 GitHub Release；手动运行工作流程时，构建产物可从 Actions 页面下载。
 
-单文件 exe 每次右键要先解压自己，大约 2~5 秒才出现奶蛙（视机器而定），属正常现象。打包只带入 `assets/naiwa_win64/`、`assets/audio/` 和图标，不再带旧的 `assets/naiwa/` 精灵图。
+Windows 推荐使用目录版 `dist/windows/NaiwaDeleter/NaiwaDeleter.exe`：启动和右键转发都不需要先解压 100MB，动画不会因为启动解包而显得卡。单文件 `dist/NaiwaDeleter.exe` 仍保留，适合只想要一个 exe 的场景，但每次右键会先解压自己，大约 2~5 秒才出现奶蛙（视机器而定）。两种包都带入 `assets/naiwa_win64/`、`assets/audio/` 和图标，不再带旧的 `assets/naiwa/` 精灵图。
 
 ## 项目结构
 
@@ -126,13 +128,14 @@ naiwa-deleter/
 - `SECOND_LAUGH_SECONDS`：点「是」后再大笑多久（默认 2.9s）。
 - 各阶段时间点：`LAND_START / LOOK_START / LAUGH_START / TURN_START / ASK_START`，与参考版一致。
 - 右键菜单名在 `platform_menu.py` 的 `MENU_NAME`。
-- 动画帧率：`app.py` 的 `QTimer` 是 15ms（约 66fps 刷新），动作帧按 30fps 取整，源素材上限就是 30fps；`clips.py` 的 `CACHE_FRAMES=360`。
+- 动画帧率：`app.py` 的 `QTimer` 是 33ms（30fps，和源素材一致；之前 15ms 只是重复画同一帧）；`clips.py` 的 `CACHE_FRAMES=600`，启动先加载 walk 第 0 帧，其余按 3 帧/tick 在表演空档预热，避免开头卡 2 秒、演到笑/吃再临时读盘。
+- 音效：`QSoundEffect` 预先加载 12 个 WAV，音效 cue 统一用相对表演开始的秒数比较；之前拿绝对 `time.monotonic()` 和 2.99 比较，导致所有声音在 0 秒一起触发。
 
 ### 帧率说明
 
 - 走路：60 帧分布在 2.75 秒内（含收步），比旧版 8 帧走路细腻很多。
 - 大笑：87 帧 / 2.9 秒，正好 30fps；不吃插帧。
-- 吃：122 帧 / 约 4.07 秒，30fps；文件轨迹是参考版 `meal.json` 的逐帧坐标。
+- 吃：122 帧 / 约 4.07 秒，30fps；不再在真实文件旁边叠一个假的文件图标（真实文件保持原位，约 1 秒后进回收站）。
 - 打嗝 43 帧、得意 60 帧、起跑 10 帧、跑走 8 帧，均按 30fps 播放/循环。
 
 没有强行把源帧插成 60fps：试过光流/交叉淡化插帧，角色边缘会出现明显重影，反而更假。
@@ -142,7 +145,7 @@ naiwa-deleter/
 `assets/naiwa_win64/` 来自 `repo/win-x64/Assets/Frog`：
 
 - `walk/` 60 帧、`land/` 31 帧、`look/` 8 帧、`laugh/` 87 帧、`turn/` 28 帧、`ask/` 36 帧、`eat/` 122 帧、`burp/` 43 帧、`encore/` 60 帧、`launch/` 10 帧、`run/` 8 帧、`idle/` 1 帧；
-- `meal_front/0008..0029.png`：吃到一半时的前景手；
+- `meal_front/0008..0029.png`：吃到一半时的前景手；`meal.json` 保留作参考版原始轨迹资料，当前代码不再绘制假文件图标。
 - `point-arm.png`：询问时单独叠加的指向手臂；
 - `meal.json`：122 条文件图标逐帧轨迹；
 - `manifest.json`：400×446 画布、脚底锚点 `[200,422]`。
