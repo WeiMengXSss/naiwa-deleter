@@ -1,8 +1,7 @@
-"""奶蛙笑声。
+"""参考版 `win-x64` 的 12 个专用音效。
 
-固定使用 `repo/naiwa-desktop-pet/原版笑声.wav`（原版 C# `Assets.AudioPath` 指向的同一份）；
-NaiJia/Naiwa 的 622k 版本是另一条录音，开头多约 0.4 秒空白、整体更轻，本流程不使用。
-素材缺失时静默跳过，不影响流程。
+每个音效一个 QMediaPlayer，允许脚步、笑声、吃东西的声音按时间轴排队；
+少一个文件也不会让整段表演失败，只会静默。
 """
 import os
 
@@ -11,29 +10,80 @@ from PyQt6.QtMultimedia import QAudioOutput, QMediaPlayer
 
 from .resources import asset, log
 
+SOUND_NAMES = (
+    "laugh",
+    "question",
+    "step",
+    "step-other",
+    "step-heavy",
+    "suck",
+    "chew-1",
+    "chew-2",
+    "chew-3",
+    "gulp",
+    "burp",
+    "encore",
+)
+
 
 class Audio:
     def __init__(self):
         self.enabled = True
-        self.player = None
+        self.players = {}
+        self.outputs = {}
+        self.missing = set()
+
+    def _player(self, name):
+        if not self.enabled:
+            return None
+        hit = self.players.get(name)
+        if hit is not None:
+            return hit
+        if name in self.missing:
+            return None
+        path = asset("audio", f"{name}.wav")
+        if not os.path.exists(path):
+            self.missing.add(name)
+            log(f"[audio] missing {path}")
+            return None
         try:
-            path = asset("audio", "naiwa_laugh.wav")
-            if not os.path.exists(path):
-                raise FileNotFoundError(path)
-            self.player = QMediaPlayer()
-            self.output = QAudioOutput()
-            self.player.setAudioOutput(self.output)
-            self.player.setSource(QUrl.fromLocalFile(path))
-            self.output.setVolume(0.9)
-        except Exception as e:   # 没有音频后端也能跑
-            log(f"[audio] disabled: {e}")
-            self.enabled = False
+            player = QMediaPlayer()
+            output = QAudioOutput()
+            player.setAudioOutput(output)
+            player.setSource(QUrl.fromLocalFile(path))
+            output.setVolume(0.86)
+            self.players[name] = player
+            self.outputs[name] = output
+            return player
+        except Exception as e:
+            self.missing.add(name)
+            log(f"[audio] {name} disabled: {e}")
+            return None
+
+    def play(self, name):
+        player = self._player(name)
+        if player is None:
+            return
+        try:
+            player.setPosition(0)
+            player.play()
+        except Exception as e:
+            log(f"[audio] play {name} failed: {e}")
 
     def play_laugh(self):
-        if self.enabled and self.player is not None:
-            self.player.setPosition(0)
-            self.player.play()
+        self.play("laugh")
 
-    def stop(self):
-        if self.enabled and self.player is not None:
-            self.player.stop()
+    def stop(self, name=None):
+        if name is None:
+            for player in self.players.values():
+                try:
+                    player.stop()
+                except Exception:
+                    pass
+            return
+        player = self.players.get(name)
+        if player is not None:
+            try:
+                player.stop()
+            except Exception:
+                pass

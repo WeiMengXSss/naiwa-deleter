@@ -1,0 +1,122 @@
+{
+  "canvas": [
+    400,
+    446
+  ],
+  "pet_scale": 0.42,
+  "clips": {
+    "walk": {
+      "dir": "walk",
+      "count": 60,
+      "fps": 30,
+      "w": 400,
+      "h": 446,
+      "ax": 200,
+      "ay": 422
+    },
+    "land": {
+      "dir": "land",
+      "count": 31,
+      "fps": 30,
+      "w": 400,
+      "h": 446,
+      "ax": 200,
+      "ay": 422
+    },
+    "look": {
+      "dir": "look",
+      "count": 8,
+      "fps": 30,
+      "w": 400,
+      "h": 446,
+      "ax": 200,
+      "ay": 422
+    },
+    "laugh": {
+      "dir": "laugh",
+      "count": 87,
+      "fps": 30,
+      "w": 400,
+      "h": 446,
+      "ax": 200,
+      "ay": 422
+    },
+    "turn": {
+      "dir": "turn",
+      "count": 28,
+      "fps": 30,
+      "w": 400,
+      "h": 446,
+      "ax": 200,
+      "ay": 422
+    },
+    "ask": {
+      "dir": "ask",
+      "count": 36,
+      "fps": 30,
+      "w": 400,
+      "h": 446,
+      "ax": 200,
+      "ay": 422,
+      "point_arm": "point-arm.png"
+    },
+    "eat": {
+      "dir": "eat",
+      "count": 122,
+      "fps": 30,
+      "w": 400,
+      "h": 446,
+      "ax": 200,
+      "ay": 422
+    },
+    "burp": {
+      "dir": "burp",
+      "count": 43,
+      "fps": 30,
+      "w": 400,
+      "h": 446,
+      "ax": 200,
+      "ay": 422
+    },
+    "encore": {
+      "dir": "encore",
+      "count": 60,
+      "fps": 30,
+      "w": 400,
+      "h": 446,
+      "ax": 200,
+      "ay": 422
+    },
+    "launch": {
+      "dir": "launch",
+      "count": 10,
+      "fps": 30,
+      "w": 400,
+      "h": 446,
+      "ax": 200,
+      "ay": 422
+    },
+    "run": {
+      "dir": "run",
+      "count": 8,
+      "fps": 30,
+      "w": 400,
+      "h": 446,
+      "ax": 200,
+      "ay": 422
+    },
+    "idle": {
+      "dir": "idle",
+      "count": 1,
+      "fps": 1,
+      "w": 400,
+      "h": 446,
+      "ax": 200,
+      "ay": 422,
+      "canvas_h": 446
+    }
+  },
+  "meal": "meal.json",
+  "meal_front": "meal_front",
+  "point_arm": "point-arm.png"
+}

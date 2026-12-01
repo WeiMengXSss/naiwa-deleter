@@ -1,7 +1,7 @@
-"""奶蛙帧序列：从 assets/naiwa/ 按需读帧、缩放、镜像，并做少量缓存。
+"""奶蛙帧序列：从 assets/naiwa_win64/ 按需读帧、缩放、镜像，并做缓存。
 
-manifest.json 里每个动作都带统一画布尺寸和脚底锚点（ax, ay），
-所有姿势切换时只要把锚点钉在同一个屏幕位置，奶蛙的脚就不会跳。
+manifest.json 里每个动作都带统一画布尺寸和脚底锚点（ax, ay）；
+参考版 win-x64 的素材是 400×446，脚底锚点在 422/446，和旧素材分开存放。
 """
 import json
 import os
@@ -13,12 +13,12 @@ from PyQt6.QtWidgets import QWidget
 
 from .resources import asset, log
 
-CACHE_FRAMES = 200  # laugh 有 136 帧；缓存必须大于它，否则 30fps 播到一半会反复读盘/缩放，看起来像掉帧
+CACHE_FRAMES = 360
 
 
 class ClipBank:
     def __init__(self, scale, dpr=1.0, root=None):
-        self.root = root or asset("naiwa")
+        self.root = root or asset("naiwa_win64")
         self.scale = scale
         self.dpr = dpr
         with open(os.path.join(self.root, "manifest.json"), encoding="utf-8") as f:
@@ -61,6 +61,34 @@ class ClipBank:
         while len(self._cache) > CACHE_FRAMES:
             self._cache.popitem(last=False)
         return pm
+
+    def image(self, relpath, flip=False):
+        """按画布比例读取单张覆盖层（point-arm / meal-front）。"""
+        key = ("image", relpath, bool(flip))
+        hit = self._cache.get(key)
+        if hit is not None:
+            self._cache.move_to_end(key)
+            return hit
+        path = os.path.join(self.root, relpath)
+        pm = QPixmap(path)
+        if pm.isNull():
+            raise FileNotFoundError("缺少奶蛙素材: %s" % path)
+        w = max(1, round(pm.width() * self.scale * self.dpr))
+        h = max(1, round(pm.height() * self.scale * self.dpr))
+        pm = pm.scaled(w, h, Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)
+        if flip:
+            pm = pm.transformed(QTransform().scale(-1, 1), Qt.TransformationMode.SmoothTransformation)
+        pm.setDevicePixelRatio(self.dpr)
+        self._cache[key] = pm
+        while len(self._cache) > CACHE_FRAMES:
+            self._cache.popitem(last=False)
+        return pm
+
+    def image_size(self, relpath):
+        pm = QPixmap(os.path.join(self.root, relpath))
+        if pm.isNull():
+            return None
+        return round(pm.width() * self.scale), round(pm.height() * self.scale)
 
     def prewarm(self):
         """常驻不需要，但一次召唤里先把走路帧读进来，起跑不会卡。"""

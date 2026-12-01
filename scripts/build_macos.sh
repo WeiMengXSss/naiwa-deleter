@@ -10,8 +10,8 @@ ROOT="$(pwd)"
 "$PYTHON" -m PyInstaller --noconfirm --clean --windowed \
     --name NaiwaDeleter \
     --icon "$ROOT/assets/icon.icns" \
-    --add-data "$ROOT/assets/naiwa:assets/naiwa" \
-    --add-data "$ROOT/assets/audio/naiwa_laugh.wav:assets/audio" \
+    --add-data "$ROOT/assets/naiwa_win64:assets/naiwa_win64" \
+    --add-data "$ROOT/assets/audio:assets/audio" \
     --add-data "$ROOT/assets/icon.png:assets" \
     --hidden-import send2trash \
     --distpath "$ROOT/dist" --workpath "$ROOT/build/work" --specpath "$ROOT/build" \

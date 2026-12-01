@@ -1,60 +1,78 @@
-"""奶蛙头顶的气泡和「是 / 不是」按钮。样式参考 naiwa-pet：深色圆角、白字、小尾巴。"""
+"""奶蛙的气泡、询问卡片和按钮。
+
+视觉参考 `repo/win-x64`：米白圆角卡片、深色文字、绿色主按钮。
+询问卡片把问题、文件名和两个按钮放在同一个窗口里，避免当前这种
+“气泡一个窗口、按钮另一个窗口”的割裂感。
+"""
 import sys
 
-from PyQt6.QtCore import Qt, pyqtSignal
-from PyQt6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPainterPath, QPen
-from PyQt6.QtWidgets import (QGraphicsDropShadowEffect, QHBoxLayout, QPushButton, QWidget)
+from PyQt6.QtCore import QPoint, Qt, pyqtSignal
+from PyQt6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPen, QPolygon
+from PyQt6.QtWidgets import (
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
 
 UI_FONT_FAMILIES = ["PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans CJK SC", "Segoe UI", "sans-serif"]
-BUBBLE_BG = QColor(28, 30, 36, 235)
-BUBBLE_FG = QColor("#FFFFFF")
-ACCENT = "#FFD54A"   # 奶蛙黄
-ACCENT_DARK = "#3a2e00"
+CARD_BG = QColor(248, 247, 242, 252)
+CARD_BORDER = QColor(231, 227, 216)
+CARD_TEXT = QColor("#30322C")
+CARD_SUB = QColor("#7D7F76")
+ACCENT = "#2F5B3F"
+ACCENT_DARK = "#24462F"
+BUBBLE_BG = CARD_BG
+BUBBLE_FG = CARD_TEXT
 
-_WINDOW_FLAGS = (Qt.WindowType.FramelessWindowHint | Qt.WindowType.Tool | Qt.WindowType.WindowStaysOnTopHint)
+_POPUP_FLAGS = (
+    Qt.WindowType.FramelessWindowHint
+    | Qt.WindowType.Tool
+    | Qt.WindowType.WindowStaysOnTopHint
+)
 
 
-def _popup_flags(widget):
-    widget.setWindowFlags(_WINDOW_FLAGS)
+def _popup(widget):
+    widget.setWindowFlags(_POPUP_FLAGS)
     if sys.platform == "darwin":
         widget.setAttribute(Qt.WidgetAttribute.WA_MacAlwaysShowToolWindow)
     widget.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
     widget.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
 
 
-def _tail_path(width, height, tail_h, tail_w):
-    """圆角矩形 + 底部中间的小三角尾巴。"""
-    path = QPainterPath()
-    path.addRoundedRect(0.0, 0.0, float(width), float(height - tail_h), 14.0, 14.0)
-    cx = width / 2
-    tail = QPainterPath()
-    tail.moveTo(cx - tail_w, float(height - tail_h) - 1)
-    tail.lineTo(cx, float(height))
-    tail.lineTo(cx + tail_w, float(height - tail_h) - 1)
-    tail.closeSubpath()
-    return path.united(tail)
+def _clamp(v, lo, hi):
+    return max(lo, min(hi, v))
+
+
+def _font(size=13, weight=QFont.Weight.Normal):
+    return QFont(UI_FONT_FAMILIES, size, weight)
+
+
+def _screen_geo():
+    from PyQt6.QtGui import QGuiApplication
+
+    screen = QGuiApplication.primaryScreen()
+    return screen.availableGeometry() if screen else None
 
 
 class Bubble(QWidget):
+    """单行/双行状态气泡，用于删除失败、超时等提示。"""
+
     TAIL_H = 9
-    PADDING_X = 12
-    PADDING_Y = 6
+    PADDING_X = 14
+    PADDING_Y = 9
 
     def __init__(self, text=""):
         super().__init__()
-        _popup_flags(self)
-        self.setFont(QFont(UI_FONT_FAMILIES, 12, QFont.Weight.DemiBold))
+        _popup(self)
+        self.setFont(_font(12, QFont.Weight.DemiBold))
         self.setText(text)
-        shadow = QGraphicsDropShadowEffect(self)
-        shadow.setBlurRadius(14)
-        shadow.setOffset(0, 3)
-        shadow.setColor(QColor(0, 0, 0, 70))
-        self.setGraphicsEffect(shadow)
 
     def setText(self, text):
         self._text = text
         fm = QFontMetrics(self.font())
-        w = fm.horizontalAdvance(text) + self.PADDING_X * 2
+        w = min(360, fm.horizontalAdvance(text) + self.PADDING_X * 2)
         h = fm.height() + self.PADDING_Y * 2
         self.setFixedSize(w, h + self.TAIL_H)
         self.update()
@@ -62,101 +80,157 @@ class Bubble(QWidget):
     def paintEvent(self, event):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        card_rect = self.rect().adjusted(1, 1, -1, -self.TAIL_H)
+        p.setPen(QPen(CARD_BORDER, 1))
+        p.setBrush(BUBBLE_BG)
+        p.drawRoundedRect(card_rect, 18, 18)
+        mid = card_rect.bottom()
+        cx = self.width() / 2
         p.setPen(Qt.PenStyle.NoPen)
         p.setBrush(BUBBLE_BG)
-        p.drawPath(_tail_path(self.width(), self.height(), self.TAIL_H, 7))
+        p.drawPolygon(QPolygon([
+            QPoint(int(cx - 7), int(mid - 1)),
+            QPoint(int(cx), int(self.height() - 1)),
+            QPoint(int(cx + 7), int(mid - 1)),
+        ]))
         p.setPen(QPen(BUBBLE_FG))
         p.setFont(self.font())
-        p.drawText(self.rect().adjusted(self.PADDING_X, 0, -self.PADDING_X, -self.TAIL_H),
-                   Qt.AlignmentFlag.AlignCenter, self._text)
+        p.drawText(
+            card_rect.adjusted(self.PADDING_X, 0, -self.PADDING_X, 0),
+            Qt.AlignmentFlag.AlignCenter,
+            self._text,
+        )
         p.end()
 
-    def show_above(self, pet_global_x_center, pet_global_top, geo=None):
+    def show_above(self, pet_center_x, pet_top, geo=None):
         if geo is None:
             geo = _screen_geo()
-        x = int(pet_global_x_center - self.width() / 2)
-        y = int(pet_global_top - self.height() + 6)
+        x = int(pet_center_x - self.width() / 2)
+        y = int(pet_top - self.height() + 6)
         if geo is not None:
-            x = max(geo.left() + 8, min(x, geo.right() - self.width() - 8))
-            y = max(geo.top() + 8, y)
+            x = _clamp(x, geo.left() + 8, geo.right() - self.width() - 8)
+            y = _clamp(y, geo.top() + 8, geo.bottom() - self.height() - 8)
         self.move(x, y)
         self.show()
-        _slide_in(self, dx=0, dy=-12)
 
 
-def _screen_geo():
-    from PyQt6.QtGui import QGuiApplication
-    screen = QGuiApplication.screenAt(QGuiApplication.primaryScreen().geometry().center())
-    return screen.geometry() if screen else None
-
-
-def _slide_in(widget, dx=0, dy=0):
-    from PyQt6.QtCore import QEasingCurve, QPoint, QPropertyAnimation
-    target = widget.pos()
-    anim = QPropertyAnimation(widget, b"pos", widget)
-    anim.setDuration(160)
-    anim.setStartValue(target + QPoint(dx, dy))
-    anim.setEndValue(target)
-    anim.setEasingCurve(QEasingCurve.Type.OutCubic)
-    anim.start(QPropertyAnimation.DeletionPolicy.DeleteWhenStopped)
-
-
-class Choices(QWidget):
-    """「是 / 不是」两个按钮。"""
+class AskCard(QWidget):
+    """参考版的一体化询问卡：问题、文件名、是和不是。"""
 
     accepted = pyqtSignal()
     declined = pyqtSignal()
 
-    def __init__(self, yes_text="是", no_text="不是"):
+    def __init__(self, question="是它吗？", filename=""):
         super().__init__()
-        _popup_flags(self)
-        layout = QHBoxLayout()
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(10)
+        _popup(self)
+        self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        self._side = 1
+        self._question = question
+        self._filename = filename
 
-        base = """
-            QPushButton {{
-                border-radius: 15px; padding: 7px 16px; min-width: 38px;
-                font-family: {font}; font-size: 12px; font-weight: 600;
-            }}
-        """.format(font=", ".join(f"'{f}'" for f in UI_FONT_FAMILIES))
+        self.setFixedWidth(378)
+        self.setMinimumHeight(150)
+        self.setFont(_font(13))
 
-        self.btn_yes = QPushButton(yes_text)
-        self.btn_yes.setStyleSheet(base + f"""
-            QPushButton {{ background-color: {ACCENT}; color: {ACCENT_DARK}; border: 1px solid {ACCENT}; }}
-            QPushButton:hover {{ background-color: #FFE27A; }}
-            QPushButton:pressed {{ background-color: #F0C23A; }}
-        """)
-        self.btn_no = QPushButton(no_text)
-        self.btn_no.setStyleSheet(base + """
-            QPushButton { background-color: rgba(28,30,36,235); color: white; border: 1px solid rgba(255,255,255,60); }
-            QPushButton:hover { background-color: rgba(60,64,76,245); }
-            QPushButton:pressed { background-color: rgba(20,22,26,245); }
-        """)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(20, 16, 20, 16)
+        layout.setSpacing(7)
+
+        self.question_label = QLabel(question)
+        self.question_label.setFont(_font(17, QFont.Weight.Bold))
+        self.question_label.setStyleSheet(f"color: {CARD_TEXT.name()}; background: transparent;")
+        layout.addWidget(self.question_label)
+
+        self.file_label = QLabel(filename)
+        self.file_label.setFont(_font(11))
+        self.file_label.setStyleSheet(f"color: {CARD_SUB.name()}; background: transparent;")
+        fm = QFontMetrics(self.file_label.font())
+        self.file_label.setText(fm.elidedText(filename, Qt.TextElideMode.ElideMiddle, 330))
+        self.file_label.setMaximumWidth(330)
+        layout.addWidget(self.file_label)
+        layout.addSpacing(4)
+
+        row = QHBoxLayout()
+        row.setSpacing(10)
+        self.btn_yes = QPushButton("是的就是它")
+        self.btn_no = QPushButton("不对，搞错了")
         for b in (self.btn_yes, self.btn_no):
-            shadow = QGraphicsDropShadowEffect(b)
-            shadow.setBlurRadius(10)
-            shadow.setOffset(0, 3)
-            shadow.setColor(QColor(0, 0, 0, 60))
-            b.setGraphicsEffect(shadow)
             b.setCursor(Qt.CursorShape.PointingHandCursor)
-            layout.addWidget(b)
+            b.setFixedHeight(34)
+            b.setFont(_font(12, QFont.Weight.DemiBold))
+            row.addWidget(b)
+        row.setStretch(0, 3)
+        row.setStretch(1, 2)
+        self.btn_yes.setStyleSheet(
+            f"""
+            QPushButton {{
+                background: {ACCENT}; color: white; border: 1px solid {ACCENT};
+                border-radius: 17px; padding: 0 12px;
+            }}
+            QPushButton:hover {{ background: {ACCENT_DARK}; border-color: {ACCENT_DARK}; }}
+            QPushButton:pressed {{ background: #1E3B27; }}
+            """
+        )
+        self.btn_no.setStyleSheet(
+            """
+            QPushButton {
+                background: #FDFCF8; color: #62645C;
+                border: 1px solid #D8D2C3; border-radius: 17px; padding: 0 12px;
+            }
+            QPushButton:hover { background: #F4F1E8; }
+            QPushButton:pressed { background: #EAE6DB; }
+            """
+        )
+        layout.addLayout(row)
+
         self.btn_yes.clicked.connect(self.accepted)
         self.btn_no.clicked.connect(self.declined)
-        self.setLayout(layout)
-
-    def show_below(self, pet_global_x_center, pet_global_bottom, geo=None):
-        self.layout().activate()
         self.adjustSize()
+
+    def paintEvent(self, event):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        rect = self.rect().adjusted(1, 1, -1, -1)
+        p.setPen(QPen(CARD_BORDER, 1))
+        p.setBrush(CARD_BG)
+        p.drawRoundedRect(rect, 18, 18)
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(CARD_BG)
+        mid = self.height() / 2
+        if self._side > 0:
+            tri = QPolygon([QPoint(1, int(mid - 7)), QPoint(-8, int(mid)), QPoint(1, int(mid + 7))])
+        else:
+            tri = QPolygon([QPoint(self.width() - 1, int(mid - 7)),
+                            QPoint(self.width() + 8, int(mid)),
+                            QPoint(self.width() - 1, int(mid + 7))])
+        p.drawPolygon(tri)
+        p.end()
+
+    def show_beside(self, pet_rect, geo=None, target_pos=None):
+        """优先放在奶蛙空的一侧；如果会盖住文件，就换到另一侧。"""
         if geo is None:
             geo = _screen_geo()
-        x = int(pet_global_x_center - self.width() / 2)
-        y = int(pet_global_bottom + 10)
-        if geo is not None:
-            if y + self.height() > geo.bottom() - 8:
-                y = int(pet_global_bottom - self.height() * 0.55)
-            x = max(geo.left() + 8, min(x, geo.right() - self.width() - 8))
-            y = max(geo.top() + 8, min(y, geo.bottom() - self.height() - 8))
+        self.adjustSize()
+        w, h = self.width(), self.height()
+        right_x = pet_rect.right() + 16
+        left_x = pet_rect.left() - 16 - w
+        right_ok = right_x + w <= geo.right() - 8
+        left_ok = left_x >= geo.left() + 8
+
+        prefer_right = True
+        if target_pos is not None and target_pos.x() > pet_rect.center().x():
+            prefer_right = False
+        if prefer_right and not right_ok:
+            prefer_right = False
+        if not prefer_right and not left_ok:
+            prefer_right = right_ok
+
+        self._side = 1 if prefer_right else -1
+        x = right_x if prefer_right else left_x
+        y = _clamp(pet_rect.top() + 6, geo.top() + 10, geo.bottom() - h - 10)
+        x = _clamp(x, geo.left() + 8, geo.right() - w - 8)
         self.move(x, y)
         self.show()
-        _slide_in(self, dx=0, dy=12)
+        self.raise_()
+        self.update()

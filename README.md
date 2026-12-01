@@ -1,15 +1,16 @@
 # 🐸 naiwa-deleter —— 召唤奶蛙吃掉文件
 
-右键一个文件 → **「召唤奶蛙吃掉它」** → 常驻在后台的奶蛙才从离文件近的那一侧屏幕边跑出来，站到文件旁边：
+右键一个文件 → **「召唤奶蛙吃掉它」** → 常驻后台的奶蛙才从屏幕边跑出来，走到文件旁边：
 
-1. 先捧腹大笑 **1~3 秒**；
-2. 抬手指向文件、头往文件那边歪一点，问 **「是它吗？」**，下面弹出「是 / 不是」；
-3. 点「是」→ 再大笑几秒 → 用 `drag.nwp` 的 0~18 帧张大嘴接住文件 → 闭嘴咀嚼 3 下 → 咽下去（进回收站）→ 打个嗝 → 跑出屏幕消失；
-4. 点「不是」→ 用 `feed.nwp` 的发蔫表情停 1 秒，说一句「那算了～」→ 跑走，不删文件。
+1. 走路 60 帧 → 收步落地 31 帧 → 看文件 8 帧；
+2. 捧腹大笑 87 帧（2.9 秒）；
+3. 转身 28 帧，抬手指向文件、问 **「是它吗？」**，旁边显示文件名和「是的就是它 / 不对，搞错了」；
+4. 点「是」→ 再大笑 2.9 秒 → 吃 122 帧（约 4 秒，文件图标沿 `meal.json` 轨迹进入嘴里，约 1 秒时进回收站）→ 打嗝 43 帧 → 得意 60 帧 → 起跑 10 帧 → 跑走 8 帧，然后窗口关闭；
+5. 点「不是」→ 停留很短约 0.25 秒 → 起跑、跑走，不删文件。
 
-**常驻的是后台托盘进程，不是奶蛙本身**：双击 exe 只会出现托盘图标，不会让奶蛙跑到桌面上；只有右键文件选择菜单后，奶蛙才出现，演完就消失，托盘继续待命。
+**常驻的是后台托盘进程，不是奶蛙本身**：双击 exe 只会出现托盘图标，不会让奶蛙跑到桌面上；只有右键文件选择菜单后，奶蛙才出现，演完就消失，托盘继续待命。常驻进程保留单实例、队列（最多 3 个）和 25 秒确认超时；macOS 使用 Finder 快速操作。
 
-奶蛙的模型、走路、大笑、发蔫和指向姿势来自 `repo/naiwa-desktop-pet`（最主要）、`repo/naiwa-pet-v2.5.1` 和 `repo/NaiJia`；动作帧统一到 640×618 的透明画布，脚底锚点一致，切换姿势不会跳。吃的动作不是大笑帧：它是 `drag.nwp` 的 0~18 帧（闭嘴→张大嘴）；“不是”用 `feed.nwp` 的 1 秒发蔫，具体对照见 [`docs/repo-actions.md`](docs/repo-actions.md)。音效用 `naiwa-desktop-pet/原版笑声.wav`，它也是原版 C# `Assets.AudioPath` 指向的同一份文件。
+动作、音效、询问卡片和演出节奏参考 `repo/win-x64`（奶蛙吃文件 0.10.5）；走路、大笑、吃、打嗝、得意、跑走等 517 张 PNG 和 12 个音效均来自参考版。素材画布 400×446，脚底锚点一致，运行时 `PET_SCALE=0.42`，人物约 161px 高。旧的 `repo/naiwa-desktop-pet`、`repo/naiwa-pet-v2.5.1`、`repo/NaiJia` 仍保留作历史对照，但当前版本不再使用旧的 `assets/naiwa` 动作链。
 
 ## 安装与使用
 
@@ -86,7 +87,7 @@ bash scripts/package_macos_release.sh
 
 GitHub Actions 的 `macOS release` 工作流程分别在 Intel 和 Apple Silicon 上原生打包、验证并运行演示。推送 `v*` 标签后，两个架构的 ZIP 和 SHA-256 校验文件会自动上传到该仓库的 GitHub Release；手动运行工作流程时，构建产物可从 Actions 页面下载。
 
-单文件 exe 每次右键要先解压自己，大约 1~2 秒才出现奶蛙，属正常现象。打包只带入 `assets/naiwa/` 和笑声，不再带旧版精灵图，所以体积比 1.x 小。
+单文件 exe 每次右键要先解压自己，大约 2~5 秒才出现奶蛙（视机器而定），属正常现象。打包只带入 `assets/naiwa_win64/`、`assets/audio/` 和图标，不再带旧的 `assets/naiwa/` 精灵图。
 
 ## 项目结构
 
@@ -95,24 +96,22 @@ naiwa-deleter/
 ├── main.py                    # 入口：常驻/转发、--demo、--once、注册菜单
 ├── naiwa_deleter/
 │   ├── app.py                 # 单次表演（跑近 → 大笑 → 指向问话 → 是/不是 → 吃掉 → 跑走）
-│   ├── clips.py               # 从 assets/naiwa/ 按需读帧、缩放、镜像、缓存
-│   ├── widgets.py             # 头顶气泡、「是 / 不是」按钮
-│   ├── audio.py               # 奶蛙笑声（素材缺失时自动静音）
+│   ├── clips.py               # 从 assets/naiwa_win64/ 按需读帧、缩放、镜像、缓存
+│   ├── widgets.py             # 米白询问卡片（问题 + 文件名 + 两个按钮）、状态气泡
+│   ├── audio.py               # 参考版 12 个音效（脚/笑/问/吸/嚼/咽/嗝/得意）
 │   ├── locate.py              # Windows UIAutomation / macOS 鼠标位置
 │   ├── platform_menu.py       # Windows 注册表 / macOS 快速操作
 │   ├── resources.py           # 资源路径（兼容 PyInstaller 的 _MEIPASS）、安全日志
-│   └── resident.py            # 常驻托盘：单实例、接收路径、排队表演
+│   └── resident.py            # 常驻托盘：单实例、接收路径、排队表演、25s 超时
 ├── assets/
-│   ├── naiwa/                 # 新的奶蛙帧序列 + manifest.json
-│   ├── audio/naiwa_laugh.wav  # 原版笑声
+│   ├── naiwa_win64/           # 参考版 517 张 PNG + manifest.json + meal.json + point-arm
+│   ├── audio/                 # 12 个参考版音效
 │   └── icon.ico / .icns / .png
 ├── scripts/
-│   ├── prepare_naiwa_assets.py   # 从 repo/ 重新生成 assets/naiwa/
 │   ├── build_windows.ps1
 │   ├── build_macos.sh
 │   └── install/uninstall_macos_quick_action.sh
-├── tests/demo_shots.py        # 跑一遍流程并在各阶段截图到 build/shots2/
-├── docs/repo-actions.md       # repo 动作整理：每个 nwp 是什么、哪个能用来吃
+├── docs/win64-reference-gap.md  # 与 repo/win-x64 的动作、流程、交互差异
 └── repo/                      # 参考项目（本机保留，不纳入 git；运行时不需要）
 ```
 
@@ -122,38 +121,33 @@ naiwa-deleter/
 
 都在 `naiwa_deleter/app.py` 顶部：
 
-- `PET_SCALE`：奶蛙大小（默认 0.243，人物约 150px 高，和 naiwa-pet 默认「中」号一样；改成 0.3 会更大，0.16 更小）。
-- `WALK_SPEED`：走路速度（逻辑像素/秒）。
-- `ASK_TEXTS / BYE_TEXTS / FULL_TEXTS / FAIL_TEXTS`：各阶段的台词。
-- 大笑时长：`start_short_laugh` 里的 `rng.uniform(1.1, 2.7)`（第一次），`accept` 里的 `rng.uniform(2.6, 3.8)`（确认之后）。
-- 歪头角度和指向虚线：`scripts/prepare_naiwa_assets.py` 的 `TILT_DEG`（负数是朝左文件的方向歪，镜像后自动朝右）。
+- `PET_SCALE`：奶蛙大小（默认 0.42，400×446 画布下人物约 161px 高；改 0.34 更小，0.50 更大）。
+- `ASK_TIMEOUT_MS`：确认超时（默认 25000ms）。
+- `SECOND_LAUGH_SECONDS`：点「是」后再大笑多久（默认 2.9s）。
+- 各阶段时间点：`LAND_START / LOOK_START / LAUGH_START / TURN_START / ASK_START`，与参考版一致。
 - 右键菜单名在 `platform_menu.py` 的 `MENU_NAME`。
-- 动画帧率在 `clips.py` / `app.py` 的 `pet.play(fps=...)`；`ClipView` 用的是 `PreciseTimer`，否则 Windows 默认粗计时器会把 30fps 拖到约 21fps。`CACHE_FRAMES` 已调到 200，足够缓存整段 136 帧大笑，不会播到一半反复读盘。
+- 动画帧率：`app.py` 的 `QTimer` 是 15ms（约 66fps 刷新），动作帧按 30fps 取整，源素材上限就是 30fps；`clips.py` 的 `CACHE_FRAMES=360`。
 
 ### 帧率说明
 
-- 大笑：源素材就是 30fps，实际播放约 30fps，已经是原片上限。
-- 走路：源 `walk.nwp` 是 10fps、8 帧；播放用 12fps（原版 C# 也是 12fps），循环约 0.67 秒。
-- 吃：`eat_open` 是 `drag.nwp` 的 19 帧，按源 15fps 播，约 1.27 秒。
-- 咀嚼：`eat_chew` 是 6 帧重组，12fps，约 0.5 秒。
+- 走路：60 帧分布在 2.75 秒内（含收步），比旧版 8 帧走路细腻很多。
+- 大笑：87 帧 / 2.9 秒，正好 30fps；不吃插帧。
+- 吃：122 帧 / 约 4.07 秒，30fps；文件轨迹是参考版 `meal.json` 的逐帧坐标。
+- 打嗝 43 帧、得意 60 帧、起跑 10 帧、跑走 8 帧，均按 30fps 播放/循环。
 
-没有强行把 15fps 的源帧插成 60fps：试过光流/交叉淡化插帧，角色边缘会出现明显重影，反而更假。要真正提高吃动作的帧率，需要重绘中间帧，不是调一个数字能解决的。
+没有强行把源帧插成 60fps：试过光流/交叉淡化插帧，角色边缘会出现明显重影，反而更假。
 
-### 素材
+## 素材
 
-`assets/naiwa/` 由 `python scripts/prepare_naiwa_assets.py` 生成：
+`assets/naiwa_win64/` 来自 `repo/win-x64/Assets/Frog`：
 
-- `walk/`：`repo/naiwa-desktop-pet/walk.nwp` 的 8 帧走路（10fps）。
-- `laugh/`：`repo/naiwa-pet-v2.5.1/素材.nwp` 里第 25~160 帧（30fps，约 4.5 秒），第一次笑和确认后再笑都用它。
-- `idle.png`：同一套素材的第 0 帧（吃完/拒绝后站着用）。
-- `eat_open/`：`repo/naiwa-pet-v2.5.1/drag.nwp` 的 0~18 帧（15fps）。0 帧闭嘴，1~18 帧张大嘴，眼睛是正常的；原版悬停用的是 1~19，19 帧开始身体转向，所以这里在 18 帧停。
-- `eat_chew/`：用 `drag/0018`（张嘴）和 `drag/0000`（闭嘴）交替 6 帧（12fps），做 3 次咀嚼。repo 本身没有咀嚼循环，这是用原包帧重组，不是新画的。
-- `point.png / ask.png`：`repo/NaiJia/角色/奶蛙/定格.png` 的高清指向姿势；`ask.png` 是把这张图绕脚底旋转 8° 得到的歪头版（奶蛙没有脖子，整体微倾就是歪头）。
-- 每帧都带 `manifest.json` 里的画布尺寸和脚底锚点，运行时按锚点站，不会因为换姿势上下跳。
+- `walk/` 60 帧、`land/` 31 帧、`look/` 8 帧、`laugh/` 87 帧、`turn/` 28 帧、`ask/` 36 帧、`eat/` 122 帧、`burp/` 43 帧、`encore/` 60 帧、`launch/` 10 帧、`run/` 8 帧、`idle/` 1 帧；
+- `meal_front/0008..0029.png`：吃到一半时的前景手；
+- `point-arm.png`：询问时单独叠加的指向手臂；
+- `meal.json`：122 条文件图标逐帧轨迹；
+- `manifest.json`：400×446 画布、脚底锚点 `[200,422]`。
 
-`feed.nwp`（悬停结束后的发蔫表情）、`hold.nwp`（被抱）、`hunger.nwp`（乞讨）、`fat.nwp`（吃满 10 个后的胖袋鼠）都不是吃，不要拿来替 `eat_open`。完整动作表见 [`docs/repo-actions.md`](docs/repo-actions.md)。
-
-旧的 `assets/naiwa_spritesheet@2x.png`、`explosion_spritesheet.png`、`audio/bgm.mp3` 等是 1.x 的素材，v2 不再使用，可以留着也可以删。
+音效在 `assets/audio/`：`laugh.wav`、`question.wav`、`step.wav`、`step-other.wav`、`step-heavy.wav`、`suck.wav`、`chew-1.wav`、`chew-2.wav`、`chew-3.wav`、`gulp.wav`、`burp.wav`、`encore.wav`，44.1kHz 单声道。
 
 ## 许可
 
